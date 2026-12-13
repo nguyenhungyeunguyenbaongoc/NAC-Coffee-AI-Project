@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trợ lý NẤC Coffee – Chatbot gợi ý món</title>
+<script>
+/* Áp dụng giao diện sáng/tối đã lưu (hoặc truyền từ website qua URL) trước khi vẽ trang */
+(function(){var t=null;try{t=new URLSearchParams(location.search).get("theme")}catch(e){}if(!t){try{t=localStorage.getItem("hcp-theme")}catch(e){}}if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Bảng màu, font và thành phần dùng chung với website NẤC Coffee */
+:root{--bg:#f6eedc;--surface:#fffdf8;--text:#34090e;--muted:#6a3f44;--line:#d6bea6;--accent:#92161f;--on-accent:#ffffff;--hero:#efe0c6;--sky:#7fbbe6;--on-sky:#2a070b;--ok:#4f8a5b;--bad:#b5473a;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#220a0d;--surface:#341317;--text:#fff4e8;--muted:#e6c3bd;--line:#6e373d;--accent:#ff8189;--on-accent:#2a070b;--hero:#2c1013;--sky:#8ec4e8;--on-sky:#2a070b;--bad:#e08a7d}}
+:root[data-theme="dark"]{--bg:#220a0d;--surface:#341317;--text:#fff4e8;--muted:#e6c3bd;--line:#6e373d;--accent:#ff8189;--on-accent:#2a070b;--hero:#2c1013;--sky:#8ec4e8;--on-sky:#2a070b;--bad:#e08a7d}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(72px + env(safe-area-inset-top,0px))}
+body{background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--surface);z-index:60}
+.container{max-width:1100px;margin:0 auto;padding:0 24px}
+a{color:inherit}
+.pcard .btns{display:flex;gap:6px;flex:0 0 auto}
+.foot{font-size:.8rem;color:var(--muted);max-width:100%}
+.pcard.bk{border-left:4px solid var(--sky)}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:var(--surface);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:64px}
+.logo{font-weight:700;font-size:1.2rem;text-decoration:none;letter-spacing:-.01em}
+nav ul{display:flex;gap:20px;list-style:none}
+nav a{text-decoration:none;color:var(--muted);font-size:.95rem}
+nav a:hover,nav a.active{color:var(--text)}
+nav a.active{font-weight:600}
+.actions{display:flex;gap:8px;align-items:center}
+.icon-btn{background:none;border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;position:relative}
+.icon-btn:hover{border-color:var(--text)}
+#menuToggle{display:none}
+.btn{display:inline-block;padding:12px 28px;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);border-radius:999px;text-decoration:none;cursor:pointer;font-weight:600;transition:opacity .2s}
+.btn:hover:not(:disabled){opacity:.85}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--text);border-color:var(--text)}
+h2{font-size:2rem;font-weight:600;text-align:center;margin-bottom:12px}
+.sub{text-align:center;color:var(--muted);max-width:620px;margin:0 auto 28px}
+.mut{color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px}
+.devnote{margin:20px auto 0;max-width:760px;padding:12px 14px;border:1.5px dashed #c98a1b;border-radius:12px;background:rgba(224,165,38,.12);font-size:.88rem;color:var(--text);line-height:1.5}
+body.hide-notes .devnote{display:none}
+footer{border-top:1px solid var(--line);background:var(--surface);padding:24px 0;margin-top:40px}
+.copy{text-align:center;color:var(--muted);font-size:.85rem}
+.wrap{max-width:820px;margin:0 auto;padding:48px 24px 8px}
+/* chế độ */
+.modes{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:16px}
+.mode{border:1px solid var(--line);background:var(--surface);padding:8px 18px;border-radius:999px;cursor:pointer}
+.mode.active{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.status{text-align:center;font-size:.88rem;color:var(--muted);margin-bottom:12px}
+/* khung chat */
+.chatbox{display:flex;flex-direction:column;padding:0;overflow:hidden}
+#log{height:min(52vh,460px);overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px;background:linear-gradient(var(--surface),var(--hero))}
+.msg{max-width:88%;display:flex;flex-direction:column;gap:8px}
+.msg.user{align-self:flex-end;align-items:flex-end}
+.msg.bot{align-self:flex-start}
+.bub{padding:10px 14px;border-radius:16px;white-space:pre-wrap;word-wrap:break-word}
+.msg.user .bub{background:var(--accent);color:var(--on-accent);border-bottom-right-radius:4px}
+.msg.bot .bub{background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:4px}
+.pcard{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.pcard .t{min-width:0}
+.pcard b{display:block;font-size:.95rem}
+.pcard span{font-size:.82rem;color:var(--muted)}
+.add{padding:6px 14px;border-radius:999px;border:1px solid var(--sky);background:transparent;color:var(--text);cursor:pointer;white-space:nowrap;flex:0 0 auto}
+.add:hover{background:var(--accent);color:var(--on-accent)}
+.lnk{display:inline-block;font-size:.9rem;color:var(--accent);font-weight:600}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px 0;border-top:1px solid var(--line)}
+.chip{border:1px solid var(--line);background:var(--surface);padding:6px 12px;border-radius:999px;cursor:pointer;font-size:.86rem}
+.chip:hover{border-color:var(--sky)}
+form#form{display:flex;gap:8px;padding:12px 14px 14px}
+#inp{flex:1;min-width:0;padding:11px 14px;border:1px solid var(--line);border-radius:999px;background:var(--bg)}
+#form .btn{padding:10px 22px}
+.dots::after{content:"…";animation:bl 1s steps(3,end) infinite}
+@keyframes bl{50%{opacity:.3}}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--text);color:var(--bg);padding:12px 20px;border-radius:999px;opacity:0;transition:.3s;z-index:90;pointer-events:none;max-width:90%;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:980px){
+ #menuToggle{display:inline-block}
+ nav{position:absolute;top:64px;left:0;right:0;background:var(--surface);border-bottom:1px solid var(--line);display:none}
+ nav.open{display:block}
+ nav ul{flex-direction:column;gap:0;padding:8px 24px}
+ nav li a{display:block;padding:12px 0}
+}
+@media (max-width:760px){.wrap{padding-top:32px}h2{font-size:1.6rem}}
+
+/* ===== Phong cách NẤC: đỏ đô + xanh da trời, viền đôi và dải ô vuông như menu ===== */
+header{border-bottom:3px solid var(--accent);box-shadow:0 4px 0 var(--sky)}
+h1,h2,.logo{font-weight:800}
+footer{position:relative;padding-bottom:56px}
+footer::after{content:"";position:absolute;left:0;right:0;bottom:0;height:22px;background:repeating-conic-gradient(var(--accent) 0 25%,var(--sky) 0 50%) 0 0/22px 22px}
+.sizes{display:flex;gap:6px;margin-top:10px}
+.sz{min-width:36px;padding:4px 10px;border-radius:999px;border:1.5px solid var(--accent);background:transparent;color:var(--text);cursor:pointer;font-weight:600}
+.sz.on{background:var(--accent);color:var(--on-accent)}
+.star-mark{display:inline-block;margin-left:6px;font-size:1rem;color:var(--sky)}
+.tab.active{background:var(--accent)}
+
+/* ===== Phông chữ tiếng Việt: dùng MỘT phông Be Vietnam Pro cho cả trang (giống nhau ở index và chatbot) ===== */
+:root{--font:'Be Vietnam Pro','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;--font-h:var(--font)}
+html,body,button,input,select,textarea{font-family:var(--font)}
+body{font-size:17px;line-height:1.65}
+h1,h2,h3,h4,.logo,.tab,.mode,.btn,.badge,.price,.sz,.chip,.add{font-family:var(--font);letter-spacing:0}
+h1,h2,h3,.logo{font-weight:800;line-height:1.25}
+.tab,.mode,.chip,.add,.sz,.btn{font-weight:600}
+
+/* ===== Khung chat dễ nhìn + giỏ hàng ===== */
+.status{font-size:.95rem;color:var(--text);opacity:.85}
+.mode{border:2px solid var(--line);font-size:1rem;padding:9px 20px}
+:root{--chat-bg:#e6d3b2;--chat-bar:#efe0c6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--chat-bg:#140507;--chat-bar:#21090c}}
+:root[data-theme="dark"]{--chat-bg:#140507;--chat-bar:#21090c}
+.chatbox{border:5px solid var(--accent);border-radius:22px;box-shadow:0 8px 0 var(--sky)}
+#log{background:var(--chat-bg);height:min(60vh,540px);padding:20px;gap:14px;font-size:1.05rem}
+.bub{padding:12px 16px;font-size:1.05rem;line-height:1.6}
+.msg.bot .bub{background:var(--surface);border:2px solid var(--line);color:var(--text)}
+.msg.user .bub{background:var(--accent);color:var(--on-accent);font-weight:500}
+.pcard{border:2px solid var(--line);background:var(--surface);padding:12px 14px}
+.pcard b{font-size:1.02rem;color:var(--text)}
+.pcard span{font-size:.92rem;color:var(--muted)}
+.pcard .add{border:2px solid var(--accent);color:var(--text);background:var(--surface);padding:6px 14px;font-size:.98rem}
+.pcard .add:hover{background:var(--accent);color:var(--on-accent)}
+.chips{padding:12px 16px 4px;background:var(--chat-bar);border-top:3px solid var(--accent)}
+.chip{font-size:.98rem;padding:8px 14px;border:2px solid var(--line);color:var(--text);background:var(--surface)}
+.chip:hover{background:var(--hero)}
+form#form{background:var(--chat-bar);padding:12px 16px 16px}
+#inp{padding:13px 18px;font-size:1.05rem;border:2px solid var(--line);background:var(--surface);color:var(--text)}
+#inp:focus{outline:none;border-color:var(--accent)}
+#form .btn{font-size:1.05rem;padding:11px 26px}
+.icon-btn{color:var(--text)}
+.badge{background:var(--sky);color:var(--on-sky);border-radius:999px;font-size:.78rem;font-weight:700;padding:1px 8px;margin-left:6px}
+#cOverlay{position:fixed;inset:0;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s;z-index:70}
+#cOverlay.on{opacity:1;pointer-events:auto}
+#cDrawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:var(--surface);z-index:80;transform:translateX(100%);transition:transform .3s;display:flex;flex-direction:column;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px));border-left:3px solid var(--accent)}
+#cDrawer.on{transform:none}
+#cDrawer .dh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+#cClose{background:none;border:2px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;color:var(--text)}
+#cItems{flex:1;overflow-y:auto}
+#cItems .ci{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:2px solid var(--line)}
+#cItems .qty{display:flex;align-items:center;gap:10px;margin-top:6px}
+#cItems .qty button{width:30px;height:30px;border-radius:50%;border:2px solid var(--accent);background:none;color:var(--text);cursor:pointer;font-size:1.1rem}
+#cItems .empty{color:var(--muted);padding:24px 0;text-align:center}
+#cDrawer .total{display:flex;justify-content:space-between;font-weight:700;font-size:1.15rem;padding:14px 0}
+#cDrawer .btn{width:100%;text-align:center;margin-top:8px}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="container nav">
+  <a href="index.html#top" data-site="top" class="logo">☕ NẤC Coffee</a>
+  <nav id="nav">
+   <ul>
+    <li><a href="index.html#about" data-site="about" data-i18n="nav_about">Về chúng tôi</a></li>
+    <li><a href="index.html#menu" data-site="menu" data-i18n="nav_menu">Thực đơn</a></li>
+    <li><a href="#" class="active" aria-current="page" id="navChat" data-i18n="nav_chat">Trợ lý AI</a></li>
+    <li><a href="index.html#reviews" data-site="reviews" data-i18n="nav_reviews">Đánh giá</a></li>
+    <li><a href="index.html#feedback" data-site="feedback" data-i18n="nav_feedback">Góp ý</a></li>
+    <li><a href="index.html#booking" data-site="booking" data-i18n="nav_booking">Đặt bàn</a></li>
+    <li><a href="index.html#contact" data-site="contact" data-i18n="nav_contact">Liên hệ</a></li>
+   </ul>
+  </nav>
+  <div class="actions">
+   <button class="icon-btn" id="themeBtn" data-i18n-aria="aria_theme" aria-label="Đổi giao diện sáng/tối">🌓</button>
+   <button class="icon-btn" id="langBtn" data-i18n-aria="aria_lang" aria-label="Chuyển sang tiếng Anh">🌐 EN</button>
+   <button class="icon-btn" id="cartBtn" type="button" data-i18n-aria="cart_btn" aria-label="Giỏ hàng">🛒<span class="badge" id="cartCnt">0</span></button>
+   <button class="icon-btn" id="menuToggle" data-i18n-aria="aria_menu" aria-label="Mở menu">☰</button>
+  </div>
+ </div>
+</header>
+
+<main class="wrap">
+ <h2 data-i18n="h">Trợ lý NẤC Coffee</h2>
+ <p class="sub" data-i18n="sub">Hỏi mình về thực đơn, nhờ gợi ý món theo khẩu vị hoặc ngân sách, rồi thêm thẳng vào giỏ hàng.</p>
+
+ <div class="modes" role="group" aria-label="Mode">
+  <button class="mode active" id="mQuick" data-m="quick" data-i18n="m_quick">⚡ Trợ lý nhanh (không cần tải)</button>
+  <button class="mode" id="mAi" data-m="ai" data-i18n="m_ai">🧠 Trò chuyện AI</button>
+ </div>
+ <div class="status" id="status" role="status"></div>
+
+ <div class="card chatbox">
+  <div id="log" role="log" aria-live="polite" aria-label="Chat"></div>
+  <div class="chips" id="chips"></div>
+  <form id="form" autocomplete="off">
+   <input id="inp" maxlength="400" data-i18n-ph="ph" placeholder="Ví dụ: mình thích cà phê ít đắng, dưới 50k…" aria-label="Message" required>
+   <button class="btn" id="send" type="submit" data-i18n="send">Gửi</button>
+   <button class="btn ghost" id="stop" type="button" hidden data-i18n="stop">Dừng</button>
+  </form>
+ </div>
+
+</main>
+
+<footer>
+ <div class="container"><p class="copy"><span data-i18n="ft_copy">© 2026 NẤC Coffee. Bảo lưu mọi quyền.</span> · <a href="index.html" data-site="" data-i18n="ft_back">← Về trang web</a></p></div>
+</footer>
+<div id="cOverlay"></div>
+<aside id="cDrawer" aria-label="Giỏ hàng">
+ <div class="dh"><h3 data-i18n="cart_h">Giỏ hàng</h3><button class="icon-btn" id="cClose" type="button" aria-label="Close">✕</button></div>
+ <div id="cItems"></div>
+ <div class="total"><span data-i18n="cart_total">Tổng cộng</span><span id="cTotal">0₫</span></div>
+ <a class="btn" id="cOrder" href="index.html#cart" data-i18n="cart_order">Đặt hàng trên trang web →</a>
+ <button class="btn ghost" id="cClear" type="button" data-i18n="cart_clear">Xoá giỏ hàng</button>
+</aside>
+<div id="toast" role="status"></div>
+
+<script src="shop-data.js"></script>
+<script>
+/* ================= Cài đặt chung với website ================= */
+const Q=new URLSearchParams(location.search);
+const sGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const sSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let lang=Q.get('lang')||sGet('hcp-lang')||'vi';lang=lang==='en'?'en':'vi';
+const $=id=>document.getElementById(id);
+
+const C={
+vi:{
+title:'Trợ lý NẤC Coffee – Chatbot gợi ý món',
+nav_about:'Về chúng tôi',nav_menu:'Thực đơn',nav_chat:'Trợ lý AI',nav_reviews:'Đánh giá',nav_feedback:'Góp ý',nav_booking:'Đặt bàn',nav_contact:'Liên hệ',
+aria_theme:'Đổi giao diện sáng/tối',aria_lang:'Chuyển sang tiếng Anh',aria_menu:'Mở menu',
+ft_copy:'© 2026 NẤC Coffee. Bảo lưu mọi quyền.',ft_back:'← Về trang web',
+h:'Trợ lý NẤC Coffee',sub:'Hỏi mình về thực đơn, nhờ gợi ý món hoặc sách để đọc theo sở thích và ngân sách, rồi thêm món thẳng vào giỏ hàng.',
+m_quick:'⚡ Trợ lý nhanh (từ khoá)',m_ai:'🧠 Trò chuyện AI (thông minh hơn)',
+st_quick:'Đang dùng: Trợ lý nhanh (trả lời theo từ khoá, chạy tức thì).',st_ai:'Đang dùng: Trò chuyện AI (chạy trên máy chủ của quán, bạn không cần tải gì).',
+ai_off:'Trợ lý AI đang tạm nghỉ nên mình chuyển sang trợ lý nhanh nhé.',ai_off_toast:'Trợ lý AI đang tạm offline. Bạn dùng Trợ lý nhanh nhé.',ai_busy:'Trợ lý AI đang bận, bạn thử lại sau ít giây nhé.',ai_rate:'Bạn gửi hơi nhanh, vui lòng chờ một chút rồi thử lại.',ai_err:'Trợ lý AI gặp lỗi. Bạn thử lại hoặc dùng Trợ lý nhanh nhé.',
+ph:'Ví dụ: mình thích cà phê ít đắng, dưới 50k…',send:'Gửi',stop:'Dừng',
+add:'+ Thêm',added:'Đã thêm “{n}” vào giỏ hàng.',cart_fail:'Không ghi được vào giỏ hàng (trình duyệt chặn lưu trữ).',
+open_menu:'Xem thực đơn đầy đủ',open_book:'Đặt bàn',open_fb:'Gửi góp ý',open_cart:'Mở trang web để xem giỏ hàng',
+c1:'Gợi ý món cho mình',c2:'Món nào không đắng?',c3:'Có gì dưới 50k?',c4:'Đồ uống lạnh',c5:'Giờ mở cửa',c6:'Giao hàng thế nào?',c7:'Gợi ý sách để đọc',c8:'Không uống cà phê',
+hello:'Xin chào! Mình là trợ lý của NẤC Coffee. Bạn thích vị đậm hay dịu, nóng hay lạnh, có muốn ăn sáng, ăn vặt hay tìm một cuốn sách để đọc không? Cứ nói, mình gợi ý cho.',
+thanks:'Không có chi! Cần gì thêm cứ hỏi mình nhé.',
+sugg:'Dựa trên yêu cầu của bạn, mình gợi ý:',sugg_budget:'Trong tầm giá bạn nói, mình gợi ý:',
+none_budget:'Mình không có món nào trong tầm giá đó. Món rẻ nhất là:',
+ask:'Mình chưa hiểu rõ ý bạn. Bạn thích đồ uống kiểu nào (đậm/dịu, nóng/lạnh, có sữa hay trà), ngân sách bao nhiêu, hoặc muốn đọc sách thể loại gì? Mình sẽ gợi ý ngay.',
+menu_info:'Thực đơn có các nhóm: {c}. Bạn muốn mình gợi ý nhóm nào?',
+hours:'Giờ mở cửa: {h}.',addr:'Địa chỉ: {a}.',phone:'Điện thoại: {p}. Email: {e}.',
+deliv:'Giao hàng: {d}. Bạn có thể chọn “Giao tận nơi” khi đặt hàng trên trang web.',
+book:'Bạn có thể đặt bàn ngay trên trang web, mình dẫn đường nhé:',fb:'Rất cảm ơn bạn muốn góp ý! Bạn gửi qua biểu mẫu này nhé:',
+cart:'Bạn chọn món rồi bấm “+ Thêm” để cho vào giỏ hàng, sau đó bấm nút Giỏ hàng để đặt hàng.',
+unknown:'Mình không có thông tin chính xác về mục này (ví dụ caffeine, thành phần, dị ứng). Để chắc chắn, bạn vui lòng hỏi trực tiếp nhân viên của quán nhé.',
+sugg_ex:'Mình sẽ bỏ qua những thứ bạn không thích. Bạn thử:',sugg_more:'Ngoài ra, mình còn gợi ý:',none_match:'Mình chưa tìm được món phù hợp với tất cả yêu cầu đó. Bạn thử nói lại ngắn gọn hơn (ví dụ: đồ uống lạnh, có sữa, không cà phê) nhé.',
+sugg_book:'Bạn có thể thử những đầu sách này:',sugg_book_more:'Còn những đầu sách này nữa:',sugg_both:'Mình gợi ý cả đồ uống và sách cho bạn nhé:',
+book_note:'Danh sách sách chỉ để tham khảo, kệ sách thực tế có thể khác. Bạn hỏi nhân viên để chắc chắn còn sách và cách đọc/mượn tại quán nhé.',
+author:'Tác giả',cart_btn:'Giỏ hàng',cart_h:'Giỏ hàng của bạn',cart_empty:'Giỏ hàng đang trống. Hãy nhờ mình gợi ý món rồi bấm “+ Thêm”.',cart_total:'Tổng cộng',cart_clear:'Xoá giỏ hàng',cart_order:'Đặt hàng trên trang web →',cart_open:'Mình mở giỏ hàng cho bạn nhé. Kiểm tra món rồi bấm “Đặt hàng trên trang web” để điền thông tin nhận hàng.',cleared:'Đã xoá giỏ hàng.',
+_:0
+},
+en:{
+title:'NẤC Coffee Assistant – Menu recommendation chatbot',
+nav_about:'About us',nav_menu:'Menu',nav_chat:'AI assistant',nav_reviews:'Reviews',nav_feedback:'Feedback',nav_booking:'Book a table',nav_contact:'Contact',
+aria_theme:'Toggle light/dark theme',aria_lang:'Switch to Vietnamese',aria_menu:'Open menu',
+ft_copy:'© 2026 NẤC Coffee. All rights reserved.',ft_back:'← Back to website',
+h:'NẤC Coffee Assistant',sub:'Ask about the menu, get drink or book suggestions by taste and budget, and add drinks straight to your cart.',
+m_quick:'⚡ Quick assistant (keywords)',m_ai:'🧠 AI chat (smarter)',
+st_quick:'Using: Quick assistant (keyword-based, instant).',st_ai:'Using: AI chat (runs on the café’s server, nothing for you to download).',
+ai_off:'The AI assistant is taking a break, so I switched to the quick assistant.',ai_off_toast:'The AI assistant is offline right now. Please use the Quick assistant.',ai_busy:'The AI assistant is busy, please try again in a few seconds.',ai_rate:'You are sending messages a bit fast, please wait a moment and try again.',ai_err:'The AI assistant hit an error. Please try again or use the Quick assistant.',
+ph:'E.g. I like coffee that is less bitter, under 50k…',send:'Send',stop:'Stop',
+add:'+ Add',added:'Added “{n}” to your cart.',cart_fail:'Could not write to the cart (browser storage is blocked).',
+open_menu:'See the full menu',open_book:'Book a table',open_fb:'Send feedback',open_cart:'Open the website to see your cart',
+c1:'Recommend something',c2:'Which drink is not bitter?',c3:'Anything under 50k?',c4:'Cold drinks',c5:'Opening hours',c6:'How does delivery work?',c7:'Book recommendations',c8:'No coffee for me',
+hello:"Hi! I'm the NẤC Coffee assistant. Do you like it bold or mild, hot or cold, and would you like a bite to eat or a book to read? Tell me and I'll suggest something.",
+thanks:"You're welcome! Ask me anything else.",
+sugg:'Based on what you said, I suggest:',sugg_budget:'Within your budget, I suggest:',
+none_budget:"I don't have anything in that price range. The cheapest items are:",
+ask:"I'm not sure what you mean. What kind of drink do you like (bold/mild, hot/cold, milk or tea), what's your budget, or what kind of book would you read? I'll suggest something right away.",
+menu_info:'The menu has these groups: {c}. Which would you like suggestions from?',
+hours:'Opening hours: {h}.',addr:'Address: {a}.',phone:'Phone: {p}. Email: {e}.',
+deliv:'Delivery: {d}. Choose “Delivery” when you order on the website.',
+book:'You can book a table on the website. Here is the link:',fb:'Thank you for wanting to share feedback! Please use this form:',
+cart:'Pick a drink and tap “+ Add” to put it in your cart, then open the cart on the website to place your order.',
+unknown:"I don't have reliable information on that (for example caffeine, ingredients or allergies). To be safe, please ask the café staff directly.",
+sugg_ex:"I'll skip the things you don't like. How about:",sugg_more:'Here are some other ideas:',none_match:"I couldn't find anything that fits all of that. Try saying it more simply (e.g. cold drink, with milk, no coffee).",
+sugg_book:'You might like these books:',sugg_book_more:'And a few more books:',sugg_both:"Here are a drink and book suggestions for you:",
+book_note:'This book list is a guide only; the real shelves may differ. Please ask the staff to confirm availability and whether you can read or borrow at the café.',
+author:'Author',cart_btn:'Cart',cart_h:'Your cart',cart_empty:'Your cart is empty. Ask me for suggestions, then tap “+ Add”.',cart_total:'Total',cart_clear:'Clear cart',cart_order:'Place order on the website →',cart_open:'I opened your cart. Check your items, then tap “Place order on the website” to enter your delivery details.',cleared:'Cart cleared.',
+_:0
+}};
+const t=(k,v)=>{let s=(C[lang]&&C[lang][k])||C.vi[k]||k;if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s};
+const L=a=>a[lang==='en'?1:0];
+
+/* ================= Dữ liệu quán: lấy từ shop-data.js (sửa thực đơn/sách/thông tin ở file đó) ================= */
+const SHOP=window.SHOP||{MENU:[],BOOKS:[],INFO:{hours:['',''],addr:['',''],deliv:['',''],phone:'',email:''}};
+if(!window.SHOP){document.addEventListener('DOMContentLoaded',()=>{const d=document.createElement('div');d.className='devnote';d.textContent='⚠️ Không tải được shop-data.js (thiếu file hoặc để sai thư mục). Hãy để shop-data.js cùng thư mục với chatbot.html.';document.querySelector('main').prepend(d)})}
+const MENU=SHOP.MENU,BOOKS=SHOP.BOOKS;
+const ptxt=(p,x)=>(x[0]&&p.s.length===1?x[0]+' · ':'')+vnd(x[1]);
+const priceLine=p=>p.s.length===1?ptxt(p,p.s[0]):p.s.map(x=>x[0]+' '+vnd(x[1])).join(' · ');
+const byId=id=>MENU.find(p=>p.id===id);
+const bookById=id=>BOOKS.find(b=>b.id===id);
+const vnd=n=>n.toLocaleString(lang==='en'?'en-US':'vi-VN')+'₫';
+const EMAIL=SHOP.INFO.email,PHONE=SHOP.INFO.phone;
+const INFOT=k=>L(SHOP.INFO[k]);
+
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d');
+
+/* ================= Trợ lý nhanh (theo từ khoá) =================
+   Cách xử lý gõ không dấu: các từ dễ nhầm khi bỏ dấu (đắng/đang, đá/da, trà/trả, nhẹ/nhé, chưa/chua) được
+   đánh dấu riêng nếu khách GÕ CÓ DẤU; nếu khách gõ KHÔNG DẤU thì chỉ tính khi ngữ cảnh hợp lý (xem LEN bên dưới).
+   Phủ định ("không thích cà phê", "ghét ngọt") được tách theo từng mệnh đề và loại các món/sách có nhãn đó. */
+const TAGRE={
+ cf:/\b(ca phe|caphe|cafe|coffee|cf|espresso|phin)\b/,
+ strong:/\bxbitter\b|\b(manh|dam|strong|bold|bitter|tinh tao|wake up|energ\w*)\b|(?:hoi|rat|vi|qua|thich|muon|uong)\s+dang\b|\bdang\s*$/,
+ mild:/\bxmild\b|\b(mild|diu|gentle|smooth|em dep)\b|\bxlight\b|(?:vi|hoi|rat|mon|do|uong|phe|tra)\s+nhe\b/,
+ sweet:/\b(ngot|sweet|dessert|trang mieng)\b/,
+ milk:/\b(sua|milk|creamy|beo)\b/,
+ cold:/\bxcold\b|\bxice\b|\b(lanh|iced|ice|cold|refresh\w*|giai khat|thanh mat)\b|(?:sua|phe|cf|tra|uong|nhieu|them|nuoc)\s+da\b|\bda\s*$/,
+ hot:/\bxhot\b|\b(nong|hot|warm|am ap)\b/,
+ tea:/\bxtea\b|\b(tea|peach|dao|cam sa|lemongrass)\b|\btra\b(?!\s+(?:loi|tien|gop|cuu|hang|ve|lai|phi))/,
+ matcha:/\b(matcha|tra xanh|green tea)\b/,
+ choc:/\b(milo|socola|so co la|chocolate|cacao|cocoa|choco)\b/,
+ fruity:/\b(trai cay|fruit\w*|tangy|sour|nuoc ep|juice|orange|mandarin|cam ep|quyt|cam|chanh)\b|\bchua\b(?!\s+(?:thich|uong|tung|biet|co|an|doc))/,
+ phin:/\b(phin|truyen thong|vietnamese|traditional|sua dac|condensed)\b/,
+ coconut:/\b(dua|coconut|cocoa? ?cha)\b/,
+ salty:/\b(muoi|salt\w*)\b/
+};
+const CATRE={
+ food:/\b(banh|do an|an gi|eat|food|pastry)\b/,
+ breakfast:/\b(banh mi|banh mì|waffle|an sang|breakfast|combo|trung|egg)\b/,
+ snack:/\b(an vat|snack|nhap|kho ga|kho muc|khoai tay|chuoi say|dau tay say|xi muoi|hat huong duong|say)\b/
+};
+/* Thể loại sách (chỉ tính khi khách đang hỏi về sách) */
+const GENRE={
+ selfhelp:/\b(ky nang|self ?help|phat trien ban than|thoi quen|habit\w*|giao tiep|communicat\w*|dong luc|motivat\w*|inspir\w*|truyen cam hung|thanh cong|success|productiv\w*)\b/,
+ novel:/\b(tieu thuyet|novels?|truyen|fiction|van hoc|literature)\b(?!\s*thong)/,
+ history:/\b(lich su|history|khoa hoc|science|nhan loai|humankind)\b/,
+ kids:/\b(thieu nhi|tuoi tho|kids?|child\w*|tre em|thieu nien|childhood)\b/,
+ romance:/\b(tinh cam|lang man|romance|romantic|tinh yeu|love)\b/,
+ philosophy:/\b(triet|philosoph\w*|tam linh|nhan qua|spiritual|y nghia cuoc song|meaning of life)\b/,
+ travel:/\b(du lich|travel\w*|trai nghiem|experiences?)\b/,
+ adventure:/\b(phieu luu|adventure\w*|kham pha|explor\w*)\b/,
+ light:/\b(nhe nhang|de doc|light|easy|thu gian|relax\w*|chill|giai tri|entertain\w*)\b/,
+ short:/\b(short|ngan|quick read|it thoi gian|mong)\b/,
+ memoir:/\b(hoi ky|memoir\w*|autobiograph\w*)\b/
+};
+const STRONGGENRE=/\b(tieu thuyet|novels?|self ?help|ky nang|thieu nhi|hoi ky|memoir|phat trien ban than)\b/;
+const BOOKRE=/\bsach\b|\bbooks?\b(?!\s*(?:a\s*)?(?:table|ban))|\btruyen\b(?!\s*thong)|\btac gia\b|\bauthors?\b|\breading\b|\bread\b|\bdoc gi\b|\bnen doc\b|\bke sach\b|\bbookshelf\b|\blibrary\b|\bthu vien\b|\bsach gi\b/;
+const NEG=/(?:^|\s)(khong|ko|hok|hem|chang|chan|ghet|not|no|dont|doesnt|hate|dislike|avoid|without|except|tru|khoi|never)(?=\s+\S)|(?:^|\s)(?:chua|xnot)\s+(?:thich|uong|tung)/;
+const INTENT=/\b(thich|muon|want|like|prefer|can|need|lay|cho)\b/;
+
+/* Tách câu thành các mệnh đề; mệnh đề có từ phủ định => các nhãn trong đó bị LOẠI.
+   Từ nối "và/and/hoặc/or" kế thừa phủ định ("không thích cà phê và trà") trừ khi mệnh đề sau có động từ ý muốn. */
+function clauses(n){
+  const parts=n.split(/([,.;!?]|\b(?:nhung ma|nhung|but|ma|roi|instead)\b|\b(?:va|and|hoac|or|lan)\b)/);
+  const out=[];let neg=false,prev='hard';
+  parts.forEach(seg=>{
+    if(seg===undefined)return;
+    if(/^([,.;!?]|nhung ma|nhung|but|ma|roi|instead)$/.test(seg)){prev='hard';return}
+    if(/^(va|and|hoac|or|lan)$/.test(seg)){prev='soft';return}
+    if(!seg.trim()){return}
+    if(NEG.test(' '+seg)){neg=true}
+    else if(prev==='hard'||(prev==='soft'&&INTENT.test(seg))){neg=false}
+    out.push({s:seg,neg});
+  });
+  return out;
+}
+function parseBudget(n){
+  if(!/duoi|under|toi da|max|budget|ngan sach|khoang|about|less than|within|trong vong|re\b|cheap|<|\d\s?k\b|nghin|ngan\b/.test(n))return null;
+  const m=n.match(/(\d{1,3}(?:[.,]\d{3})+|\d+)\s*(k|nghin|ngan|d\b|vnd)?/);
+  if(!m)return null;
+  let v=+m[1].replace(/[.,]/g,'');
+  if(m[2]==='k'||m[2]==='nghin'||m[2]==='ngan'||v<1000)v*=1000;
+  return v>=10000?v:null;
+}
+/* Chuẩn hoá: đánh dấu các từ dễ nhầm nếu khách gõ có dấu, rồi bỏ dấu */
+function prep(raw){
+  const W='(^|[^\\p{L}])',E='(?![\\p{L}])';
+  let s=raw.toLowerCase().normalize('NFC');
+  const rep=(w,tok)=>{s=s.replace(new RegExp(W+w+E,'gu'),'$1 '+tok+' ')};
+  rep('đắng','xbitter');rep('đang','xnow');rep('chưa','xnot');rep('đá','xice');rep('trà','xtea');rep('nhẹ','xlight');
+  let n=norm(s).replace(/['’]/g,'');
+  /* "ít đắng / không đắng / less bitter" = dịu; "ít ngọt / không ngọt" = loại vị ngọt; thời tiết => nóng/lạnh */
+  n=n.replace(/\b(?:it|khong|ko|bot|less|not|hem)\s+(?:xbitter|dang|bitter)\b/g,' xmild ')
+     .replace(/\b(?:it|khong|ko|bot|less|not)\s+(?:ngot|sweet)\b/g,' xnosweet ')
+     .replace(/\b(?:troi lanh|cold weather|troi mua|rainy|chilly|mua lanh)\b/g,' xhot ')
+     .replace(/\b(?:troi nong|hot weather|nang nong|troi nang|summer|mua he)\b/g,' xcold ');
+  return n;
+}
+function bookIntentIn(n){return BOOKRE.test(n)||STRONGGENRE.test(n)}
+const seenQ={};
+function ruleReply(raw){
+  const n=prep(raw),R={text:'',ids:[],bids:[],links:[],foot:''};
+  const has=re=>re.test(n);
+  if(has(/caffeine|cafein|di ung|allerg|gluten|vegan|\bchay\b|lactose|dairy|khong sua\b|thanh phan|ingredient|calo|calorie|ngu duoc|sleep/)){R.text=t('unknown');return R}
+  if(has(/^(hi|hello|hey|xin chao|chao|alo)\b/)){R.text=t('hello');return R}
+  if(has(/cam on|thank/)){R.text=t('thanks');return R}
+  if(has(/dat ban|book (a )?table|booking|reserv|giu cho/)){R.text=t('book');R.links=[{s:'booking',k:'open_book'}];return R}
+  if(has(/gop y|feedback|complain|phan nan/)){R.text=t('fb');R.links=[{s:'feedback',k:'open_fb'}];return R}
+  if(has(/gio mo|mo cua|dong cua|may gio|opening|open\b|hours|close\b|weekend|cuoi tuan/)){R.text=t('hours',{h:INFOT('hours')});return R}
+  if(has(/dia chi|o dau|address|where|location/)){R.text=t('addr',{a:INFOT('addr')});return R}
+  if(has(/so dien thoai|phone|hotline|email|lien he|contact/)){R.text=t('phone',{p:PHONE,e:EMAIL});return R}
+  if(has(/giao hang|ship|delivery|freeship|mien phi|phi giao/)){R.text=t('deliv',{d:INFOT('deliv')});return R}
+  if(has(/gio hang|cart|checkout|thanh toan|payment|how.*order|cach dat|dat hang|order/)){R.text=t('cart_open');R.openCart=true;return R}
+
+  const budget=parseBudget(n);
+  /* 1) gom nhãn muốn / nhãn loại trừ theo từng mệnh đề */
+  const want=new Set(),ex=new Set(),gWant=new Set(),gEx=new Set();
+  let cat=null,bookOn=false,bookOff=false;
+  if(/\bxnosweet\b/.test(n))ex.add('sweet');
+  clauses(n).forEach(({s,neg})=>{
+    const tgt=neg?ex:want;
+    for(const k in TAGRE)if(TAGRE[k].test(s))tgt.add(k);
+    for(const k in CATRE)if(!neg&&CATRE[k].test(s))cat=k;
+    if(bookIntentIn(s)){neg?bookOff=true:bookOn=true}
+    for(const k in GENRE)if(GENRE[k].test(s))(neg?gEx:gWant).add(k);
+  });
+  /* không thích vị đậm => muốn dịu; muốn thứ vừa bị loại thì ưu tiên loại */
+  if(ex.has('strong'))want.add('mild');
+  ex.forEach(k=>want.delete(k));
+  /* chỉ nhắc tên một món/sách cụ thể => cũng coi là có ý định */
+  const hitD=MENU.filter(p=>p.n.some(x=>{const y=norm(x);return y.length>=4&&n.includes(y)}));
+  const hitB=BOOKS.filter(b=>b.t.concat([b.a]).some(x=>{const y=norm(x);return y.length>=6&&n.includes(y)}));
+  if(hitB.length&&!bookOff)bookOn=true;
+  const wantBooks=bookOn&&!bookOff;
+  const drinkSignal=want.size||ex.size||cat||hitD.length||budget!==null||has(/do uong|thuc uong|drink|nuoc|uong gi|an gi|menu|thuc don|mon|dish/);
+
+  /* 2) xếp hạng món */
+  const rankDrinks=()=>{
+    let c=MENU.filter(p=>!p.tags.some(x=>ex.has(x)));
+    if(cat)c=c.filter(p=>cat==='food'?(p.c==='breakfast'||p.c==='snack'):p.c===cat);
+    if(budget!==null)c=c.filter(p=>p.minp<=budget);
+    const sc=p=>{let v=0;want.forEach(k=>{if(p.tags.includes(k))v+=1});if(hitD.includes(p))v+=5;return v};
+    const hasSignal=want.size||hitD.length;
+    if(hasSignal&&!cat)c=c.filter(p=>sc(p)>0);
+    return c.sort((a,b)=>sc(b)-sc(a)||(b.pop||0)-(a.pop||0)||a.minp-b.minp);
+  };
+  /* 3) xếp hạng sách */
+  const rankBooks=()=>{
+    let c=BOOKS.filter(b=>!b.tags.some(x=>gEx.has(x)));
+    const sc=b=>{let v=0;gWant.forEach(k=>{if(b.tags.includes(k))v+=1});if(hitB.includes(b))v+=5;return v};
+    const specific=gWant.size||hitB.length;
+    if(specific){const m=c.filter(b=>sc(b)>0);if(m.length)c=m}
+    return c.sort((a,b)=>sc(b)-sc(a)||(b.pop||0)-(a.pop||0));
+  };
+  /* lặp lại cùng một câu hỏi => đưa ra lựa chọn khác thay vì lặp lại y nguyên */
+  const key=n.trim();const rep=seenQ[key]=(seenQ[key]||0)+1;
+  const take=(arr,k)=>{if(!arr.length)return[];const off=((rep-1)*k)%arr.length;const out=[];for(let i=0;i<Math.min(k,arr.length);i++)out.push(arr[(off+i)%arr.length]);return out};
+  const more=rep>1;
+
+  if(wantBooks){
+    const bk=rankBooks();
+    const both=drinkSignal&&!(hitB.length&&!want.size&&!cat&&budget===null&&!hitD.length);
+    R.bids=take(bk,both?2:3).map(b=>b.id);
+    if(both){
+      const dr=rankDrinks();R.ids=take(dr,2).map(p=>p.id);
+      R.text=t('sugg_both');
+    }else R.text=t(more?'sugg_book_more':'sugg_book');
+    R.foot=t('book_note');
+    return R;
+  }
+  if(has(/thuc don|menu|co gi|ban gi|what do you (have|serve|sell)/)&&!want.size&&!ex.size&&!hitD.length&&!cat&&budget===null){R.text=t('menu_info',{c:SHOP.CATS.map(k=>L(k.n)).join(', ')});R.links=[{s:'menu',k:'open_menu'}];return R}
+  if(!want.size&&!ex.size&&!hitD.length&&!cat&&budget===null&&!has(/goi y|recommend|suggest|nen uong|what should|gi ngon|best|ngon nhat|popular|pho bien|tu van|uong gi|do uong|thuc uong|drink|an gi/)){R.text=t('ask');return R}
+  let dr=rankDrinks();
+  if(budget!==null&&!dr.length){R.text=t('none_budget');R.ids=MENU.filter(p=>!p.tags.some(x=>ex.has(x))&&true).sort((a,b)=>a.minp-b.minp).slice(0,3).map(p=>p.id);return R}
+  if(!dr.length&&!want.size&&!hitD.length&&!cat){
+    /* câu chỉ có phủ định ("mình không thích cà phê") hoặc xin gợi ý chung */
+    if(ex.size||has(/goi y|recommend|suggest|nen uong|what should|gi ngon|best|ngon nhat|popular|pho bien|tu van|uong gi/)){
+      dr=rankDrinks();
+      if(!dr.length)dr=MENU.filter(p=>!p.tags.some(x=>ex.has(x))&&true);
+    }else{R.text=t('ask');return R}
+  }
+  if(!dr.length){R.text=t('none_match');return R}
+  /* đa dạng: ưu tiên mỗi nhóm một món khi khách chưa chọn nhóm */
+  let pick=take(dr,3);
+  if(!cat&&!want.size&&!hitD.length&&dr.length>3&&!more){
+    const isFood=p=>p.c==='breakfast'||p.c==='snack';
+    const seen=new Set();pick=[];
+    dr.filter(p=>!isFood(p)).forEach(p=>{if(pick.length<2&&!seen.has(p.c)){seen.add(p.c);pick.push(p)}});
+    const fd=dr.filter(isFood)[0];if(fd&&pick.length<3)pick.push(fd);
+    dr.forEach(p=>{if(pick.length<3&&!pick.includes(p))pick.push(p)});
+  }
+  R.ids=pick.map(p=>p.id);
+  R.text=ex.size&&!want.size&&!hitD.length?t('sugg_ex'):t(more?'sugg_more':(budget!==null?'sugg_budget':'sugg'));
+  /* chủ động nhắc sách nhẹ nhàng khi gợi ý chung chung (không ép) */
+  return R;
+}
+
+/* ================= Giao diện chat ================= */
+let mode='quick',busy=false,aiReady=false,history=[],ctl=null;
+/* ===== Giỏ hàng (dùng chung với website qua localStorage 'cart', khoá "id:size") ===== */
+function readCart(){try{return JSON.parse(localStorage.getItem('cart')||'{}')||{}}catch(e){return {}}}
+function writeCart(c){try{localStorage.setItem('cart',JSON.stringify(c));return true}catch(e){toast(t('cart_fail'));return false}}
+function cartLine(k){const a=String(k).split(':'),p=byId(+a[0]);if(!p)return null;const sz=a.length>1?a[1]:p.ds;const x=p.s.filter(q=>q[0]===sz)[0]||p.s.filter(q=>q[0]===p.ds)[0]||p.s[0];return {p,sz:x[0],u:x[1]}}
+function renderCart(){
+  const c=readCart(),keys=Object.keys(c).filter(k=>c[k]>0&&cartLine(k));
+  let sum=0,cnt=0;
+  $('cItems').innerHTML='';
+  if(!keys.length){const e=document.createElement('div');e.className='empty';e.textContent=t('cart_empty');$('cItems').appendChild(e)}
+  keys.forEach(k=>{
+    const o=cartLine(k);sum+=o.u*c[k];cnt+=c[k];
+    const row=document.createElement('div');row.className='ci';
+    const l=document.createElement('div');
+    const b=document.createElement('b');b.textContent=L(o.p.n)+(o.sz?' ('+o.sz+')':'');
+    const q=document.createElement('div');q.className='qty';
+    const m=document.createElement('button');m.type='button';m.textContent='−';m.setAttribute('aria-label','−');m.onclick=()=>changeCart(k,-1);
+    const n=document.createElement('span');n.textContent=c[k];
+    const a=document.createElement('button');a.type='button';a.textContent='+';a.setAttribute('aria-label','+');a.onclick=()=>changeCart(k,1);
+    q.appendChild(m);q.appendChild(n);q.appendChild(a);l.appendChild(b);l.appendChild(q);
+    const r=document.createElement('div');r.textContent=vnd(o.u*c[k]);
+    row.appendChild(l);row.appendChild(r);$('cItems').appendChild(row);
+  });
+  $('cTotal').textContent=vnd(sum);$('cartCnt').textContent=cnt;
+  $('cOrder').style.display=keys.length?'':'none';$('cClear').style.display=keys.length?'':'none';
+}
+function changeCart(k,d){const c=readCart();c[k]=Math.max(0,(c[k]||0)+d);if(!c[k])delete c[k];if(writeCart(c))renderCart()}
+function openCart(o){if(o)renderCart();$('cDrawer').classList.toggle('on',o);$('cOverlay').classList.toggle('on',o)}
+function toast(m){const x=$('toast');x.textContent=m;x.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>x.classList.remove('on'),2800)}
+function siteHref(s){const th=document.documentElement.getAttribute('data-theme');return 'index.html?lang='+lang+(th?'&theme='+th:'')+(s?'#'+s:'')}
+function addToCart(id,sz){
+  let cart={};
+  const p=byId(id);if(sz===undefined)sz=p.ds;
+  const key=id+':'+sz;
+  try{cart=JSON.parse(localStorage.getItem('cart')||'{}')||{}}catch(e){cart={}}
+  cart[key]=(cart[key]||0)+1;
+  try{localStorage.setItem('cart',JSON.stringify(cart));toast(t('added',{n:L(p.n)+(sz?' ('+sz+')':'')}));renderCart()}catch(e){toast(t('cart_fail'))}
+}
+function addMsg(role,text,ids,links,bids,foot){
+  const w=document.createElement('div');w.className='msg '+role;
+  const b=document.createElement('div');b.className='bub';b.textContent=text;w.appendChild(b);
+  const log=$('log');log.appendChild(w);
+  decorate(w,ids,links,bids,foot);
+  log.scrollTop=log.scrollHeight;
+  return b;
+}
+function decorate(w,ids,links,bids,foot){
+  (ids||[]).forEach(id=>{
+    const p=byId(id);if(!p)return;
+    const c=document.createElement('div');c.className='pcard';
+    const x=document.createElement('div');x.className='t';
+    const nb=document.createElement('b');nb.textContent=L(p.n)+' · '+priceLine(p);
+    const ds=document.createElement('span');ds.textContent=L(p.d);
+    x.appendChild(nb);x.appendChild(ds);c.appendChild(x);
+    const bx=document.createElement('div');bx.className='btns';
+    p.s.forEach(q=>{
+      const bt=document.createElement('button');bt.className='add';bt.type='button';
+      bt.textContent=p.s.length>1?'+ '+q[0]:t('add');
+      bt.onclick=()=>addToCart(id,q[0]);bx.appendChild(bt);
+    });
+    c.appendChild(bx);w.appendChild(c);
+  });
+  (bids||[]).forEach(id=>{
+    const b=bookById(id);if(!b)return;
+    const c=document.createElement('div');c.className='pcard bk';
+    const x=document.createElement('div');x.className='t';
+    const nb=document.createElement('b');nb.textContent='📖 '+L(b.t);
+    const ds=document.createElement('span');ds.textContent=t('author')+': '+b.a+' · '+L(b.d);
+    x.appendChild(nb);x.appendChild(ds);c.appendChild(x);w.appendChild(c);
+  });
+  if(foot){const f=document.createElement('div');f.className='foot';f.textContent=foot;w.appendChild(f)}
+  (links||[]).forEach(l=>{
+    const a=document.createElement('a');a.className='lnk';a.href=siteHref(l.s);a.textContent=t(l.k)+' →';w.appendChild(a);
+  });
+}
+function renderChips(){
+  $('chips').innerHTML='';
+  ['c1','c2','c3','c4','c7','c8','c5','c6'].forEach(k=>{
+    const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=t(k);
+    b.onclick=()=>send(t(k));$('chips').appendChild(b);
+  });
+}
+function setBusy(v){busy=v;$('send').disabled=v;$('inp').disabled=v;$('stop').hidden=!(v&&mode==='ai'&&aiReady);$('send').hidden=v&&mode==='ai'&&aiReady}
+function renderStatus(){
+  $('status').textContent=(mode==='ai'&&aiReady)?t('st_ai'):t('st_quick');
+}
+
+async function send(text){
+  text=text.trim();if(!text||busy)return;
+  addMsg('user',text);$('inp').value='';
+  if(mode==='ai'&&aiReady){await askAI(text)}
+  else{
+    setBusy(true);
+    const b=addMsg('bot','');b.classList.add('dots');
+    await new Promise(r=>setTimeout(r,350));
+    const r=ruleReply(text);
+    b.parentNode.remove();
+    addMsg('bot',r.text,r.ids,r.links,r.bids,r.foot);
+    if(r.openCart)openCart(true);
+    setBusy(false);$('inp').focus();
+  }
+}
+$('form').onsubmit=e=>{e.preventDefault();send($('inp').value)};
+
+/* ================= Chế độ AI: mô hình chạy trên máy chủ của quán ================= */
+/* Để trống nếu server.js phục vụ luôn trang web (cùng địa chỉ). Nếu trang web đặt ở địa chỉ khác,
+   khai báo biến window.HCP_API_BASE = 'https://dia-chi-server-cua-ban' trước đoạn mã này
+   và đặt biến môi trường CORS_ORIGIN cho server. */
+const API_BASE=window.HCP_API_BASE||'';
+function mentioned(text){
+  const n=norm(text);
+  return MENU.filter(p=>n.includes(norm(p.n[0]))||n.includes(norm(p.n[1]))).slice(0,4).map(p=>p.id);
+}
+function mentionedBooks(text){
+  const n=norm(text);
+  return BOOKS.filter(b=>b.t.some(x=>{const y=norm(x);return y.length>=6&&n.includes(y)})).slice(0,3).map(b=>b.id);
+}
+async function checkAI(){
+  try{
+    const c=new AbortController(),to=setTimeout(()=>c.abort(),3500);
+    const r=await fetch(API_BASE+'/api/health',{signal:c.signal,cache:'no-store'});clearTimeout(to);
+    aiReady=r.ok;
+  }catch(e){aiReady=false}
+  return aiReady;
+}
+async function askAI(text){
+  setBusy(true);
+  history.push({role:'user',content:text});
+  const b=addMsg('bot','');b.classList.add('dots');
+  let out='',aborted=false;
+  ctl=new AbortController();
+  try{
+    const r=await fetch(API_BASE+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history.slice(-8),lang}),signal:ctl.signal});
+    if(!r.ok){
+      let j={};try{j=await r.json()}catch(e){}
+      history.pop();b.classList.remove('dots');
+      if(r.status===429){b.textContent=t('ai_rate')}
+      else if(r.status===503&&j.error==='busy'){b.textContent=t('ai_busy')}
+      else{offlineFallback(b,text)}
+      return;
+    }
+    const rd=r.body.getReader(),dec=new TextDecoder();
+    for(;;){
+      const {value,done}=await rd.read();if(done)break;
+      const d=dec.decode(value,{stream:true});
+      if(d){b.classList.remove('dots');out+=d;b.textContent=out;$('log').scrollTop=$('log').scrollHeight}
+    }
+    out+=dec.decode();
+  }catch(e){
+    if(e&&e.name==='AbortError'){aborted=true}
+    else if(!out){history.pop();offlineFallback(b,text);return}
+  }finally{
+    ctl=null;b.classList.remove('dots');
+    setBusy(false);$('inp').focus();
+  }
+  if(out){
+    b.textContent=out;
+    history.push({role:'assistant',content:out});
+    decorate(b.parentNode,mentioned(out),null,mentionedBooks(out));
+  }else if(aborted){history.pop();b.parentNode.remove()}
+  else{history.pop();b.textContent=t('ai_err')}
+  $('log').scrollTop=$('log').scrollHeight;
+}
+/* Server tắt / mất kết nối: báo nhẹ nhàng và trả lời bằng trợ lý nhanh để khách không bị bỏ rơi */
+function offlineFallback(b,text){
+  aiReady=false;mode='quick';syncMode();
+  b.textContent=t('ai_off');
+  const r=ruleReply(text);
+  addMsg('bot',r.text,r.ids,r.links,r.bids,r.foot);
+  setBusy(false);
+}
+$('stop').onclick=()=>{if(ctl)ctl.abort()};
+function syncMode(){
+  $('mQuick').classList.toggle('active',mode==='quick');$('mAi').classList.toggle('active',mode==='ai');
+  renderStatus();setBusy(busy);
+}
+document.querySelectorAll('.mode').forEach(btn=>btn.onclick=async()=>{
+  if(btn.dataset.m==='ai'&&!aiReady&&!(await checkAI())){toast(t('ai_off_toast'));mode='quick';syncMode();return}
+  mode=btn.dataset.m;syncMode();
+});
+
+/* ================= Ngôn ngữ / giao diện ================= */
+function syncLinks(){const o=$('cOrder');if(o)o.href=siteHref('cart');document.querySelectorAll('[data-site]').forEach(a=>{a.href=siteHref(a.dataset.site)});document.querySelectorAll('.lnk').forEach(()=>{})}
+function setLang(l){
+  lang=l==='en'?'en':'vi';sSet('hcp-lang',lang);
+  document.documentElement.lang=lang;document.title=t('title');
+  document.querySelectorAll('[data-i18n]').forEach(e=>{e.textContent=t(e.getAttribute('data-i18n'))});
+  document.querySelectorAll('[data-i18n-aria]').forEach(e=>e.setAttribute('aria-label',t(e.getAttribute('data-i18n-aria'))));
+  document.querySelectorAll('[data-i18n-ph]').forEach(e=>e.placeholder=t(e.getAttribute('data-i18n-ph')));
+  $('langBtn').textContent='🌐 '+(lang==='vi'?'EN':'VI');
+  renderChips();renderStatus();syncLinks();renderCart();
+}
+$('langBtn').onclick=()=>setLang(lang==='vi'?'en':'vi');
+$('themeBtn').onclick=()=>{
+  const r=document.documentElement,dark=r.getAttribute('data-theme')==='dark'||(!r.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme: dark)').matches);
+  const n=dark?'light':'dark';r.setAttribute('data-theme',n);sSet('hcp-theme',n);syncLinks();
+};
+$('menuToggle').onclick=()=>$('nav').classList.toggle('open');
+$('nav').addEventListener('click',e=>{if(e.target.tagName==='A')$('nav').classList.remove('open')});
+$('navChat').onclick=e=>{e.preventDefault();window.scrollTo(0,0)};
+$('cartBtn').onclick=()=>openCart(true);
+$('cClose').onclick=$('cOverlay').onclick=()=>openCart(false);
+$('cClear').onclick=()=>{if(writeCart({})){renderCart();toast(t('cleared'))}};
+window.addEventListener('storage',e=>{if(e.key==='cart')renderCart()});
+setLang(lang);renderCart();
+addMsg('bot',t('hello'));
+checkAI().then(ok=>{if(ok)mode='ai';syncMode()});
+</script>
+</body>
+</html>
